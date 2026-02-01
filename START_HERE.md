@@ -4,6 +4,20 @@
 
 This is a Chrome extension that lets you download Twitter Spaces audio by simply pasting the Space URL. The implementation is complete and ready to use!
 
+## 🔥 Последнее обновление (v1.0.1)
+
+**КРИТИЧЕСКИ ВАЖНО**: Добавлен автоматический запуск воспроизведения!
+
+### Что исправлено:
+- ✅ **Авто-клик кнопки Play** - Записи не загружают m3u8 до начала воспроизведения
+- ✅ **Фильтрация `playlist_*.m3u8`** - Ловим только правильные плейлисты
+- ✅ **10 попыток найти кнопку** - Retry логика для надежности
+
+### Почему это важно:
+Раньше расширение ждало 60 секунд и выдавало timeout, потому что **записанные Spaces не загружают файл `playlist_*.m3u8` пока не нажата кнопка Play**. Теперь это происходит автоматически!
+
+См. [CHANGELOG.md](CHANGELOG.md) для подробностей.
+
 ---
 
 ## 🚀 Quick Start (5 Minutes)
@@ -92,6 +106,8 @@ twitter-spaces-downloader/
 - **Understand the code?** → [DEVELOPMENT.md](DEVELOPMENT.md)
 - **See what was built?** → [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)
 - **Check project status?** → [PROJECT_STATUS.md](PROJECT_STATUS.md)
+- **See what changed?** → [CHANGELOG.md](CHANGELOG.md) 🆕
+- **Learn Git workflow?** → [GIT_GUIDE.md](GIT_GUIDE.md) 🆕
 - **Read full docs?** → [README.md](README.md)
 
 ---
@@ -313,11 +329,16 @@ Before considering the project "done":
 
 ## 📝 Version Information
 
-**Current Version**: 1.0.0
-**Status**: Implementation Complete
+**Current Version**: 1.0.1
+**Status**: Implementation Complete + Critical Fixes
 **Last Updated**: 2026-02-01
 **Manifest Version**: 3
 **Minimum Chrome**: 88+
+**Git Commits**: 3
+
+### Version History
+- **1.0.1** (текущая) - Auto-play + playlist filter
+- **1.0.0** - Initial release
 
 ---
 

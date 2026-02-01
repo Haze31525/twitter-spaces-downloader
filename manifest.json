@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Twitter Spaces Audio Downloader",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Download Twitter Spaces audio in AAC format",
 
   "permissions": [

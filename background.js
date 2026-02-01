@@ -210,21 +210,60 @@ function mergeSegments(audioChunks) {
 
 /**
  * Save audio data as AAC file
+ * Note: Service Workers don't have access to URL.createObjectURL,
+ * so we convert to base64 data URL instead
  */
 async function saveAsAudioFile(audioData, filename) {
-  // Create blob
-  const blob = new Blob([audioData], { type: 'audio/aac' });
-  const url = URL.createObjectURL(blob);
+  try {
+    const fileSizeMB = audioData.length / (1024 * 1024);
+    console.log(`[Background] Saving file: ${filename} (${fileSizeMB.toFixed(2)} MB)`);
 
-  // Download file
-  await chrome.downloads.download({
-    url: url,
-    filename: filename,
-    saveAs: true
-  });
+    // Convert Uint8Array to base64 in chunks to avoid stack overflow
+    const chunkSize = 32768; // 32KB chunks
+    let base64 = '';
 
-  // Cleanup object URL after a delay
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+    // Show progress for large files
+    const totalChunks = Math.ceil(audioData.length / chunkSize);
+
+    for (let i = 0; i < audioData.length; i += chunkSize) {
+      const chunk = audioData.subarray(i, Math.min(i + chunkSize, audioData.length));
+      base64 += String.fromCharCode.apply(null, chunk);
+
+      // Log progress for very large files
+      if (fileSizeMB > 50 && i % (chunkSize * 100) === 0) {
+        const progress = Math.floor((i / audioData.length) * 100);
+        console.log(`[Background] Encoding progress: ${progress}%`);
+      }
+    }
+
+    console.log('[Background] Base64 encoding complete, creating data URL...');
+
+    // Encode to base64
+    const base64Encoded = btoa(base64);
+
+    // Create data URL
+    const dataUrl = `data:audio/aac;base64,${base64Encoded}`;
+
+    console.log('[Background] Initiating download...');
+
+    // Download file
+    await chrome.downloads.download({
+      url: dataUrl,
+      filename: filename,
+      saveAs: true
+    });
+
+    console.log('[Background] File saved successfully:', filename);
+  } catch (error) {
+    console.error('[Background] Error saving file:', error);
+
+    // More specific error messages
+    if (error.message.includes('quota')) {
+      throw new Error('File too large for data URL. Try a shorter Space or wait for future updates.');
+    }
+
+    throw new Error(`Failed to save file: ${error.message}`);
+  }
 }
 
 /**

@@ -2,6 +2,41 @@
 
 All notable changes to Twitter Spaces Audio Downloader will be documented in this file.
 
+## [1.0.2] - 2026-02-02
+
+### 🔧 Critical Fixes
+
+#### Service Worker Compatibility
+- **Fixed `URL.createObjectURL is not a function` error**
+- Service Workers in Manifest V3 don't have access to DOM APIs
+- Replaced blob URL approach with base64 data URL
+- Added chunked encoding to prevent stack overflow on large files
+- Added progress logging for files > 50MB
+
+**Technical Details**:
+```javascript
+// Before (doesn't work in Service Worker):
+const url = URL.createObjectURL(blob);
+await chrome.downloads.download({ url });
+
+// After (works in Service Worker):
+const base64 = btoa(binaryString);
+const dataUrl = `data:audio/aac;base64,${base64}`;
+await chrome.downloads.download({ url: dataUrl });
+```
+
+**Limitations**:
+- Very large files (>200MB) may hit browser data URL limits
+- Base64 encoding adds ~33% overhead
+- For most Spaces (<2 hours) this works fine
+
+### 🐛 Bug Fixes
+- Fixed file saving in Manifest V3 Service Worker context
+- Added better error messages for quota/size issues
+- Improved logging for large file encoding
+
+---
+
 ## [1.0.1] - 2026-02-01
 
 ### 🔧 Critical Fixes

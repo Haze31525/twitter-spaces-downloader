@@ -26,3 +26,20 @@ package-lock.json
 # Temporary files
 tmp/
 temp/
+
+# Documentation files (keep only README.md and CHANGELOG.md)
+INSTALLATION.md
+TESTING.md
+DEVELOPMENT.md
+IMPLEMENTATION_SUMMARY.md
+QUICKSTART.md
+PROJECT_STATUS.md
+GIT_GUIDE.md
+START_HERE.md
+UPDATE_SUMMARY.md
+READY_TO_TEST.md
+ARCHITECTURE.md
+HOTFIX_1.0.2.md
+VERSION_ROLLBACK.md
+SECURITY_ANALYSIS.md
+icons/README.md

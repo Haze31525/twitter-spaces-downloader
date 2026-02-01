@@ -2,6 +2,35 @@
 
 All notable changes to Twitter Spaces Audio Downloader will be documented in this file.
 
+## [1.0.3] - 2026-02-02
+
+### ✨ New Features
+
+#### Badge Progress Indicator
+- **Added badge on extension icon showing download progress**
+- Shows percentage (0%-100%) on icon
+- Works even when popup is closed
+- Color indicators:
+  - 🔵 Blue badge - Downloading (0-99%)
+  - ✅ Green badge - Complete (100%)
+  - ❌ Red badge - Error
+
+**Benefits**:
+- Can close popup during download
+- Still see progress on extension icon
+- Visual feedback for completion/errors
+- Auto-clears after 5-10 seconds
+
+**How it looks**:
+```
+Extension icon shows:
+  "45%" - Currently downloading (45% complete)
+  "✓"   - Download finished successfully
+  "✗"   - Error occurred
+```
+
+---
+
 ## [1.0.2] - 2026-02-02
 
 ### 🔧 Critical Fixes

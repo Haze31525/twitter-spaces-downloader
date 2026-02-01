@@ -295,9 +295,29 @@ function sleep(ms) {
 
 /**
  * Update download progress and notify popup
+ * Also updates badge on extension icon
  */
 function updateProgress(sessionId, message, progress) {
   console.log(`[Progress ${sessionId}] ${message} (${progress}%)`);
+
+  // Update badge on extension icon (visible even when popup is closed)
+  if (progress >= 0 && progress < 100) {
+    // Show progress percentage
+    chrome.action.setBadgeText({ text: `${progress}%` });
+    chrome.action.setBadgeBackgroundColor({ color: '#1da1f2' }); // Twitter blue
+  } else if (progress === 100) {
+    // Download complete
+    chrome.action.setBadgeText({ text: '✓' });
+    chrome.action.setBadgeBackgroundColor({ color: '#22c55e' }); // Green
+    // Clear badge after 5 seconds
+    setTimeout(() => chrome.action.setBadgeText({ text: '' }), 5000);
+  } else if (progress < 0) {
+    // Error
+    chrome.action.setBadgeText({ text: '✗' });
+    chrome.action.setBadgeBackgroundColor({ color: '#e0245e' }); // Red
+    // Clear badge after 10 seconds
+    setTimeout(() => chrome.action.setBadgeText({ text: '' }), 10000);
+  }
 
   // Send to all popup instances
   chrome.runtime.sendMessage({

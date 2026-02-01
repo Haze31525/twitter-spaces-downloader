@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twitter Spaces Downloader</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Twitter Spaces Downloader</h1>
+      <p class="subtitle">Download audio from Twitter Spaces</p>
+    </header>
+
+    <main>
+      <div class="input-group">
+        <label for="spaceUrl">Space URL:</label>
+        <input
+          type="text"
+          id="spaceUrl"
+          placeholder="https://x.com/i/spaces/1234567890..."
+          autocomplete="off"
+        >
+        <div id="urlError" class="error-message"></div>
+      </div>
+
+      <button id="downloadBtn" class="download-btn">
+        Download Audio
+      </button>
+
+      <div id="progressContainer" class="progress-container hidden">
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div id="statusMessage" class="status-message">Initializing...</div>
+      </div>
+
+      <div id="errorContainer" class="error-container hidden">
+        <div class="error-icon">⚠️</div>
+        <div id="errorMessage" class="error-text"></div>
+      </div>
+
+      <div id="successContainer" class="success-container hidden">
+        <div class="success-icon">✓</div>
+        <div class="success-text">Audio downloaded successfully!</div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="instructions">
+        <strong>How to use:</strong>
+        <ol>
+          <li>Open a Twitter Space on x.com or twitter.com</li>
+          <li>Copy the Space URL from the address bar</li>
+          <li>Paste the URL above and click "Download Audio"</li>
+          <li>Wait for the download to complete</li>
+        </ol>
+      </div>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

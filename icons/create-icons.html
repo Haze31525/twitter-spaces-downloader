@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Generate Icons</title>
+</head>
+<body>
+  <h3>Icon Generator</h3>
+  <p>Open browser console and run the code below to generate icons:</p>
+
+  <canvas id="canvas16" width="16" height="16"></canvas>
+  <canvas id="canvas48" width="48" height="48"></canvas>
+  <canvas id="canvas128" width="128" height="128"></canvas>
+
+  <script>
+    function createIcon(size) {
+      const canvas = document.getElementById(`canvas${size}`);
+      const ctx = canvas.getContext('2d');
+
+      // Background - Twitter blue
+      ctx.fillStyle = '#1da1f2';
+      ctx.fillRect(0, 0, size, size);
+
+      // Draw download arrow
+      ctx.fillStyle = 'white';
+      ctx.strokeStyle = 'white';
+      ctx.lineWidth = size / 16;
+
+      const centerX = size / 2;
+      const centerY = size / 2;
+      const arrowSize = size * 0.6;
+
+      // Arrow shaft
+      ctx.fillRect(centerX - size / 12, centerY - arrowSize / 3, size / 6, arrowSize / 2);
+
+      // Arrow head
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY + arrowSize / 3);
+      ctx.lineTo(centerX - arrowSize / 4, centerY);
+      ctx.lineTo(centerX + arrowSize / 4, centerY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Download line at bottom
+      ctx.fillRect(centerX - arrowSize / 3, centerY + arrowSize / 3 + size / 20, arrowSize * 2 / 3, size / 16);
+
+      // Download as PNG
+      canvas.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `icon${size}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    // Generate all icons
+    createIcon(16);
+    setTimeout(() => createIcon(48), 100);
+    setTimeout(() => createIcon(128), 200);
+
+    console.log('Icons generated! Check your downloads folder.');
+  </script>
+</body>
+</html>

@@ -1,200 +1,73 @@
-/**
- * Popup UI logic for Twitter Spaces Audio Downloader
- */
+import { errorMessage } from '../utils/errors.js';
+import { isProgressMessage } from '../utils/messages.js';
+import { normalizeSpaceUrl } from '../utils/url-validator.js';
+import { PopupView } from './view.js';
 
-// DOM elements
-const spaceUrlInput = document.getElementById('spaceUrl');
-const downloadBtn = document.getElementById('downloadBtn');
-const urlError = document.getElementById('urlError');
-const progressContainer = document.getElementById('progressContainer');
-const progressFill = document.getElementById('progressFill');
-const statusMessage = document.getElementById('statusMessage');
-const errorContainer = document.getElementById('errorContainer');
-const errorMessage = document.getElementById('errorMessage');
-const successContainer = document.getElementById('successContainer');
-
-// State
+/** @typedef {import('../utils/messages.js').StartResponse} StartResponse */
+/** @typedef {import('../utils/messages.js').ProgressMessage} ProgressMessage */
+const view = new PopupView();
+/** @type {string | undefined} */
+let sessionId;
 let isDownloading = false;
+/** @type {Map<string, ProgressMessage>} */
+const pendingUpdates = new Map();
 
-// Initialize
-document.addEventListener('DOMContentLoaded', () => {
-  // Load saved URL if any
-  chrome.storage.local.get(['lastSpaceUrl'], (result) => {
-    if (result.lastSpaceUrl) {
-      spaceUrlInput.value = result.lastSpaceUrl;
-    }
-  });
-
-  // Event listeners
-  downloadBtn.addEventListener('click', handleDownload);
-  spaceUrlInput.addEventListener('input', clearValidationError);
-  spaceUrlInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter' && !isDownloading) {
-      handleDownload();
-    }
-  });
-
-  // Listen for progress updates
-  chrome.runtime.onMessage.addListener((message) => {
-    if (message.type === 'DOWNLOAD_PROGRESS') {
-      handleProgressUpdate(message);
-    }
-  });
-});
-
-/**
- * Validate Space URL
- */
-function validateSpaceUrl(url) {
-  if (!url || url.trim() === '') {
-    return { valid: false, error: 'Please enter a Space URL' };
+/** @param {ProgressMessage} update @returns {void} */
+function showProgress(update) {
+  if (update.progress < 0 || update.progress >= 100) {
+    isDownloading = false;
+    view.finish(update.progress < 0 ? update.message : undefined);
+  } else {
+    view.progress(update.message, update.progress);
   }
-
-  const spacePattern = /^https:\/\/(x|twitter)\.com\/i\/spaces\/[a-zA-Z0-9]+/;
-  if (!spacePattern.test(url)) {
-    return {
-      valid: false,
-      error: 'Invalid Space URL. Expected format: https://x.com/i/spaces/...'
-    };
-  }
-
-  return { valid: true };
 }
 
-/**
- * Handle download button click
- */
+/** @returns {Promise<void>} */
 async function handleDownload() {
   if (isDownloading) return;
-
-  const spaceUrl = spaceUrlInput.value.trim();
-
-  // Validate URL
-  const validation = validateSpaceUrl(spaceUrl);
-  if (!validation.valid) {
-    showValidationError(validation.error);
+  let spaceUrl;
+  try {
+    spaceUrl = normalizeSpaceUrl(view.url.trim());
+  } catch (error) {
+    view.validationError(errorMessage(error));
     return;
   }
 
-  // Save URL
-  chrome.storage.local.set({ lastSpaceUrl: spaceUrl });
-
-  // Start download
-  startDownload(spaceUrl);
-}
-
-/**
- * Start the download process
- */
-function startDownload(spaceUrl) {
   isDownloading = true;
-
-  // Update UI
-  downloadBtn.disabled = true;
-  downloadBtn.textContent = 'Downloading...';
-  spaceUrlInput.disabled = true;
-
-  // Hide previous messages
-  errorContainer.classList.add('hidden');
-  successContainer.classList.add('hidden');
-
-  // Show progress
-  progressContainer.classList.remove('hidden');
-  updateProgress('Starting download...', 0);
-
-  // Send message to background
-  chrome.runtime.sendMessage({
-    type: 'START_DOWNLOAD',
-    spaceUrl: spaceUrl
-  }, (response) => {
-    if (chrome.runtime.lastError) {
-      showError('Failed to start download: ' + chrome.runtime.lastError.message);
+  sessionId = undefined;
+  pendingUpdates.clear();
+  view.begin();
+  try {
+    await chrome.storage.local.set({ lastSpaceUrl: spaceUrl });
+    /** @type {StartResponse | undefined} */
+    const response = await chrome.runtime.sendMessage({ type: 'START_DOWNLOAD', spaceUrl });
+    if (response?.status !== 'started') {
+      throw new Error(response?.error ?? 'The background worker did not start a download.');
     }
-  });
-}
-
-/**
- * Handle progress updates from background
- */
-function handleProgressUpdate(message) {
-  const { progress, message: msg } = message;
-
-  if (progress < 0) {
-    // Error occurred
-    showError(msg);
-  } else if (progress >= 100) {
-    // Download complete
-    showSuccess();
-  } else {
-    // Update progress
-    updateProgress(msg, progress);
+    sessionId = response.sessionId;
+    const pending = pendingUpdates.get(sessionId);
+    pendingUpdates.clear();
+    if (pending) showProgress(pending);
+  } catch (error) {
+    isDownloading = false;
+    view.finish(errorMessage(error));
   }
 }
 
-/**
- * Update progress bar and message
- */
-function updateProgress(message, percent) {
-  statusMessage.textContent = message;
-  progressFill.style.width = `${percent}%`;
-}
+view.bind(() => {
+  void handleDownload();
+});
+chrome.runtime.onMessage.addListener((/** @type {unknown} */ update) => {
+  if (!isProgressMessage(update) || !isDownloading) return;
+  if (sessionId === undefined) pendingUpdates.set(update.sessionId, update);
+  else if (update.sessionId === sessionId) showProgress(update);
+});
 
-/**
- * Show validation error
- */
-function showValidationError(error) {
-  urlError.textContent = error;
-  spaceUrlInput.classList.add('error');
-}
-
-/**
- * Clear validation error
- */
-function clearValidationError() {
-  urlError.textContent = '';
-  spaceUrlInput.classList.remove('error');
-}
-
-/**
- * Show error message
- */
-function showError(message) {
-  isDownloading = false;
-
-  // Reset UI
-  downloadBtn.disabled = false;
-  downloadBtn.textContent = 'Download Audio';
-  spaceUrlInput.disabled = false;
-
-  // Hide progress
-  progressContainer.classList.add('hidden');
-
-  // Show error
-  errorMessage.textContent = message;
-  errorContainer.classList.remove('hidden');
-}
-
-/**
- * Show success message
- */
-function showSuccess() {
-  isDownloading = false;
-
-  // Reset UI
-  downloadBtn.disabled = false;
-  downloadBtn.textContent = 'Download Audio';
-  spaceUrlInput.disabled = false;
-
-  // Hide progress
-  progressContainer.classList.add('hidden');
-
-  // Show success
-  successContainer.classList.remove('hidden');
-
-  // Auto-hide success message after 5 seconds
-  setTimeout(() => {
-    successContainer.classList.add('hidden');
-  }, 5000);
-}
-
-console.log('[Popup] Script loaded');
+void chrome.storage.local
+  .get(['lastSpaceUrl'])
+  .then((stored) => {
+    if (typeof stored.lastSpaceUrl === 'string' && !view.url) view.url = stored.lastSpaceUrl;
+  })
+  .catch(() => {
+    // A missing saved preference does not prevent a download.
+  });

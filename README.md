@@ -1,99 +1,80 @@
 # Twitter Spaces Audio Downloader
 
-A Chrome extension to download audio from Twitter Spaces in AAC format.
-
-## Features
-
-- Download audio from live or recorded Twitter Spaces
-- Automatic m3u8 URL extraction
-- Progress tracking during download
-- Native AAC format (no conversion needed)
-- Simple, intuitive interface
+A Manifest V3 Chrome extension that saves unencrypted packed AAC segments from a Twitter/X Space's media playlist.
 
 ## Installation
 
-1. Clone or download this repository
-2. Open Chrome and navigate to `chrome://extensions/`
-3. Enable "Developer mode" in the top right
-4. Click "Load unpacked"
-5. Select the `twitter-spaces-downloader` folder
+1. Clone or download this repository.
+2. Open `chrome://extensions/` and enable Developer mode.
+3. Click **Load unpacked** and select this directory.
+
+The extension runs directly from the source files. Node, npm and Python are not required to load it.
 
 ## Usage
 
-1. Navigate to a Twitter Space on x.com or twitter.com
-2. Copy the Space URL from your browser's address bar
-   - Format: `https://x.com/i/spaces/[SPACE_ID]`
-3. Click the extension icon in your Chrome toolbar
-4. Paste the Space URL into the input field
-5. Click "Download Audio"
-6. Wait for the download to complete
-7. The AAC file will be saved to your Downloads folder
+1. Copy a Space URL such as `https://x.com/i/spaces/SPACE_ID`.
+2. Open the extension popup, paste the URL and select **Download Audio**.
+3. The extension creates an inactive temporary tab, authorizes that tab to detect the playlist and start Space playback, then closes it.
+4. Audio segments are downloaded in playlist order and handed to Chrome Downloads as an AAC file. Complete the save dialog and check the final status in Chrome Downloads.
 
-## How It Works
+Ordinary X tabs are not authorized to autoplay. Access to the Space must already be available in the browser.
 
-1. **URL Input**: User provides a Twitter Space URL
-2. **Temporary Tab**: Extension creates a hidden tab to load the Space
-3. **M3U8 Extraction**: Content script intercepts network requests to find the m3u8 playlist URL
-4. **Segment Download**: Background script downloads all audio segments from the HLS playlist
-5. **Merging**: Segments are merged into a single audio file
-6. **Save**: Final AAC file is saved to Downloads folder
+## Supported input and limits
 
-## Technical Details
+- Media playlists containing complete, unencrypted AAC segments with ADTS framing, optionally preceded by ID3 metadata.
+- Relative, root-relative and absolute HTTPS segment URLs.
+- A live playlist supplies only the segment window available at the time of download. This extension does not continuously record a live Space.
+- Master playlists, encrypted streams, byte-range HLS and fragmented MP4 are rejected explicitly. MPEG-TS, MP3 and other containers are not converted.
+- Audio is assembled in memory and encoded as a data URL. Large Spaces can exceed browser memory or download-URL limits.
+- Download state is not persisted across worker/browser restarts. Reopening the popup does not restore progress; the extension badge continues to show background updates.
+- Current X markup and resource URLs can change. Local automated tests use synthetic adapters and do not replace a check against an accessible Space in Chrome.
 
-- **Manifest Version**: 3
-- **Audio Format**: AAC (native Twitter Spaces format)
-- **Permissions Required**:
-  - `storage`: Save user preferences
-  - `downloads`: Save audio files
-  - `tabs`: Create temporary tabs for m3u8 extraction
-  - `host_permissions`: Access Twitter/X domains and Periscope CDN
+## Development
 
-## File Structure
+Use Node 22 or later:
 
+```sh
+npm ci
+npm run check
 ```
-twitter-spaces-downloader/
-├── manifest.json           # Extension configuration
-├── background.js          # Service worker (download orchestration)
-├── content.js            # Content script (m3u8 interception)
-├── popup/
-│   ├── popup.html        # Extension popup UI
-│   ├── popup.js          # Popup logic
-│   └── popup.css         # Popup styles
-├── utils/
-│   ├── m3u8-parser.js    # HLS playlist parser
-│   └── url-validator.js  # URL validation utilities
-└── icons/               # Extension icons
+
+`npm run check` runs strict JSDoc/TypeScript checking, Prettier and Node's built-in test runner. `npm run format` applies formatting. No build output is generated or shipped.
+
+```text
+background.js             Chrome message routing and dependency composition
+content.js                Authorized playlist observation and playback
+popup/popup.js            Download state and Chrome messaging
+popup/view.js             Popup DOM rendering
+services/capture-registry.js  Temporary-tab authorization and waiter lifecycle
+services/download-controller.js  Download orchestration
+services/download.js      HTTP fetching, retries and playlist processing
+services/audio.js         AAC detection, byte merging and file encoding
+services/progress.js      Badge and popup progress delivery
+utils/                    Shared URL, HLS, message and error utilities
+tests/                    Offline unit and entrypoint regression tests
 ```
+
+To regenerate the already committed icons, install the optional Python dependency `Pillow` in a virtual environment and run `python generate_icons.py`. Importing the generator has no installation or file-writing side effects.
+
+See [REFACTOR.md](REFACTOR.md) for the module boundaries, deliberate behavior fixes and verification limits.
+
+## Permissions and privacy
+
+- `storage` saves the last used Space URL locally.
+- `tabs` creates and closes the temporary capture tab.
+- `downloads` hands the assembled file to Chrome's download manager.
+- Host permissions cover Twitter/X pages and the Periscope CDN.
+
+The extension makes requests to the Space page and its media CDN. It does not add an analytics service or upload downloaded audio elsewhere.
 
 ## Troubleshooting
 
-### "Timeout waiting for m3u8 URL"
-- The Space may be private or already ended
-- Try refreshing the Space page and copying the URL again
-- Ensure you have access to view the Space
+**Playlist timeout:** verify that the Space is accessible in your browser. A private or unavailable Space, changed X playback controls, or an undetected playlist request can prevent capture.
 
-### "Failed to download segment"
-- Network connection issue
-- Space may have been deleted
-- Try downloading again
+**Unsupported playlist or audio:** the detected stream is outside the formats listed above. The extension stops instead of creating a misleading AAC file.
 
-### Extension doesn't appear
-- Make sure Developer mode is enabled in `chrome://extensions/`
-- Check that the extension is loaded and enabled
-- Try reloading the extension
-
-## Privacy
-
-This extension:
-- Does not collect any personal data
-- Does not send data to external servers
-- Only accesses Twitter/X pages when downloading Spaces
-- Stores only the last used Space URL locally
+**Failed segment or save:** inspect the reported HTTP/browser error, check network access and retry. An accepted Chrome download can still be cancelled or fail later in the download manager.
 
 ## License
 
 MIT License - feel free to use and modify as needed.
-
-## Credits
-
-Built using concepts from various HLS downloading techniques and Twitter Spaces reverse engineering.

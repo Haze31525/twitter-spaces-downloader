@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
-"""
-Generate simple icons for Twitter Spaces Downloader extension
-"""
+"""Generate extension icons; requires the optional Pillow dependency."""
 
-try:
-    from PIL import Image, ImageDraw
-    print("[OK] PIL/Pillow found")
-except ImportError:
-    print("Installing Pillow...")
-    import subprocess
-    import sys
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "Pillow"])
-    from PIL import Image, ImageDraw
-    print("[OK] Pillow installed")
+from pathlib import Path
 
-def create_icon(size):
+from PIL import Image, ImageDraw
+
+ICON_SIZES = (16, 48, 128)
+ICON_DIRECTORY = Path(__file__).resolve().parent / "icons"
+
+
+def create_icon(size: int) -> Image.Image:
     """Create a simple download icon"""
     # Create image with Twitter blue background
-    img = Image.new('RGBA', (size, size), (29, 161, 242, 255))  # Twitter blue
+    img = Image.new("RGBA", (size, size), (29, 161, 242, 255))  # Twitter blue
     draw = ImageDraw.Draw(img)
 
     # Calculate dimensions
@@ -31,8 +26,13 @@ def create_icon(size):
     shaft_top = center_y - arrow_height // 3
     shaft_bottom = center_y + arrow_height // 4
     draw.rectangle(
-        [center_x - arrow_width // 2, shaft_top, center_x + arrow_width // 2, shaft_bottom],
-        fill='white'
+        [
+            center_x - arrow_width // 2,
+            shaft_top,
+            center_x + arrow_width // 2,
+            shaft_bottom,
+        ],
+        fill="white",
     )
 
     # Arrow head (triangle)
@@ -42,9 +42,9 @@ def create_icon(size):
         [
             (center_x, arrow_y + arrow_width),  # Bottom point
             (center_x - arrow_size // 2, arrow_y),  # Left point
-            (center_x + arrow_size // 2, arrow_y)   # Right point
+            (center_x + arrow_size // 2, arrow_y),  # Right point
         ],
-        fill='white'
+        fill="white",
     )
 
     # Download base line
@@ -52,23 +52,26 @@ def create_icon(size):
     line_y = center_y + arrow_height // 3
     line_height = size // 16
     draw.rectangle(
-        [center_x - line_width // 2, line_y, center_x + line_width // 2, line_y + line_height],
-        fill='white'
+        [
+            center_x - line_width // 2,
+            line_y,
+            center_x + line_width // 2,
+            line_y + line_height,
+        ],
+        fill="white",
     )
 
     return img
 
-# Generate icons
-sizes = [16, 48, 128]
-for size in sizes:
-    print(f"Generating icon{size}.png...")
-    icon = create_icon(size)
-    icon.save(f'icons/icon{size}.png', 'PNG')
-    print(f"[OK] icons/icon{size}.png created")
 
-print("\n[SUCCESS] All icons generated successfully!")
-print("\nNext steps:")
-print("1. Go to chrome://extensions/")
-print("2. Enable Developer mode")
-print("3. Click 'Load unpacked'")
-print("4. Select the twitter-spaces-downloader folder")
+def main() -> None:
+    """Write the committed icon sizes relative to this script, not the caller's cwd."""
+    ICON_DIRECTORY.mkdir(exist_ok=True)
+    for size in ICON_SIZES:
+        destination = ICON_DIRECTORY / f"icon{size}.png"
+        create_icon(size).save(destination, "PNG")
+        print(f"Created {destination}")
+
+
+if __name__ == "__main__":
+    main()

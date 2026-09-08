@@ -21,7 +21,9 @@ Thumbs.db
 
 # Node modules (if added later)
 node_modules/
-package-lock.json
+.mypy_cache/
+.ruff_cache/
+__pycache__/
 
 # Temporary files
 tmp/

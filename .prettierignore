@@ -1,0 +1,10 @@
+node_modules/
+.mypy_cache/
+.ruff_cache/
+__pycache__/
+package-lock.json
+icons/
+CHANGELOG.md
+generate_icons.py
+popup/popup.css
+popup/popup.html
